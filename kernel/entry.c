@@ -33,6 +33,20 @@ static bool is_hijacked = false;
 // 原始 Binder IOCTL 指针 - 已添加前缀
 static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned long);
 
+static int dispatch_mmap(struct file *filp, struct vm_area_struct *vma)
+{
+    // Only our authenticated client can mmap
+    if (current->tgid != client_pid || client_pid == 0) {
+        // For any other process, fall back to original behavior (which is likely NULL/unsupported)
+        if (original_mmap) {
+            return original_mmap(filp, vma);
+        }
+        return -ENODEV;
+    }
+
+    // Pass the request to our touch input handler
+    return touch_input_mmap(filp, vma);
+}
 // 核心逻辑函数 - 已重命名
 static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd, unsigned long const arg)
 {
