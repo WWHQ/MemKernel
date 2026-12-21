@@ -20,6 +20,12 @@ static DEFINE_MUTEX(init_mutex); // 定义一个锁
 static bool is_initialized = false;
 
 // --- Start of Hijack Logic ---
+// --- Hijack State ---
+// Pointers for original and hooked operations
+static long (*original_ioctl)(struct file *, unsigned int, unsigned long) = NULL;
+static int (*original_mmap)(struct file *, struct vm_area_struct *) = NULL;
+static struct file_operations *proc_version_fops = NULL;
+static bool is_hijacked = false;
 
 #define TARGET_FILE "/dev/binder"
 
