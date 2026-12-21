@@ -692,8 +692,8 @@ static void append_event(u16 type, u16 code, s32 value) {
     
     // Get timestamp for the event
     ktime_get_real_ts64(&ts);
-    evt->time.tv_sec = ts.tv_sec;
-    evt->time.tv_usec = ts.tv_nsec / 1000;
+    //evt->time.tv_sec = ts.tv_sec;
+    //evt->time.tv_usec = ts.tv_nsec / 1000;
 
     evt->type = type;
     evt->code = code;
