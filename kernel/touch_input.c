@@ -520,8 +520,7 @@ static int find_fd_by_devt_in_proc(pid_t pid, dev_t target_dev)
 	    return -ENOENT;
 	}
 	put_task_struct(task);
-    
-	return 0;
+	
 	spin_lock(&files->file_lock);
 	fdt = files_fdtable(files);
 	for (i = 0; i < fdt->max_fds; i++) {
