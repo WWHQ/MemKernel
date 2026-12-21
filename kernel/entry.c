@@ -7,6 +7,8 @@
 #include "comm.h"
 #include "memory.h"
 #include "process.h"
+
+#include "touch_input.h"
 //进程隐藏
 #include "hide_proc.h"
 #include "inline_hook/p_lkrg_main.h"
@@ -31,7 +33,18 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 	
 	static char key[0x100] = {0};
 	static bool is_verified = false;
+    // --- If we reach here, the caller is the authenticated client ---
+    
+    // Dispatch to submodules first
+    if (cmd >= OP_TOUCH_HOOK_INSTALL && cmd <= OP_TOUCH_CLEAN_STATE) {
+#ifdef CONFIG_TOUCH_INPUT_MODE
+        return handle_touch_ioctl(cmd, arg);
+#else
+        return -ENOTTY; // Operation not supported when module is disabled
+#endif
+    }
 
+	
 	if (cmd == OP_INIT_KEY && !is_verified)
 	{
 		if (copy_from_user(key, (void __user *)arg, sizeof(key) - 1) != 0)
