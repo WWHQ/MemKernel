@@ -26,6 +26,7 @@ static long (*original_ioctl)(struct file *, unsigned int, unsigned long) = NULL
 static int (*original_mmap)(struct file *, struct vm_area_struct *) = NULL;
 static struct file_operations *proc_version_fops = NULL;
 static bool is_hijacked = false;
+static pid_t client_pid = 0;
 
 #define TARGET_FILE "/dev/binder"
 
