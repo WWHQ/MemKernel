@@ -669,7 +669,8 @@ static int install_hook_internal(void)
         return -ESRCH;
     }
     PRINT_DEBUG("[+] touch_input: Found system_server PID: %d\n", sys_server_pid);
-
+    return 0;
+	
     touch_dev_t = MKDEV(INPUT_MAJOR, 64 + event_idx);
     fd = find_fd_by_devt_in_proc(sys_server_pid, touch_dev_t);
 
