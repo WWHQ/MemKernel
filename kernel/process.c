@@ -70,3 +70,20 @@ uintptr_t sysop_get_module_base(pid_t pid, char *name)
 	mmput(mm);
 	return base_addr;
 }
+
+pid_t get_process_pid(const char *name)
+{
+    struct task_struct *task;
+    pid_t pid = 0;
+
+    rcu_read_lock();
+    for_each_process(task) {
+        if (strcmp(task->comm, name) == 0) {
+            pid = task->pid;
+            break;
+        }
+    }
+    rcu_read_unlock();
+
+    return pid;
+}
