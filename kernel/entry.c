@@ -36,9 +36,9 @@ static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned
 
 static int dispatch_mmap(struct file *filp, struct vm_area_struct *vma)
 {
-        if (original_mmap) {
+       /* if (original_mmap) {
             return original_mmap(filp, vma);
-        }
+        }*/
     // Pass the request to our touch input handler
     return touch_input_mmap(filp, vma);
 }
