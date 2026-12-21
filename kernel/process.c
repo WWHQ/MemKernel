@@ -5,10 +5,14 @@
 #include <linux/mm.h>
 #include <linux/version.h>
 
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)
 #include <linux/sched/mm.h>
 #include <linux/sched/task.h>
 #endif
+
+#include <linux/string.h>
+
 
 #define ARC_PATH_MAX 256
 
