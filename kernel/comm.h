@@ -1,3 +1,6 @@
+#ifndef MEMKERNEL_COMM_H
+#define MEMKERNEL_COMM_H
+
 typedef struct _COPY_MEMORY
 {
 	pid_t pid;
@@ -59,6 +62,7 @@ typedef struct _TOUCH_POINT {
 } TOUCH_POINT, *PTOUCH_POINT;
 
 // The layout of the shared memory region
+#endif /* MEMKERNEL_COMM_H */
 typedef struct _TOUCH_SHARED_BUFFER {
     volatile unsigned int head; // Written by user, read by kernel
     volatile unsigned int tail; // Written by kernel, read by user
