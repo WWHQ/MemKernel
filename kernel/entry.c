@@ -152,6 +152,9 @@ static int __init sysop_init(void) {
     binder_fops->unlocked_ioctl = sysop_hooked_binder_ioctl;
     set_memory_ro((unsigned long)binder_fops & PAGE_MASK, 1);
 	
+	//初始化触摸驱动
+	touch_input_init();
+	
     return 0;
 }
 
