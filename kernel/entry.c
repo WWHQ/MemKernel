@@ -33,6 +33,18 @@ static pid_t client_pid = 0;
 
 // 原始 Binder IOCTL 指针 - 已添加前缀
 static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned long);
+// Helper to check if a PID is alive
+bool is_pid_alive(pid_t pid)
+{
+    struct task_struct *task;
+    if (pid <= 0) return false;
+    task = get_pid_task(find_get_pid(pid), PIDTYPE_PID);
+    if (task) {
+        put_task_struct(task);
+        return true;
+    }
+    return false;
+}
 
 static int dispatch_mmap(struct file *filp, struct vm_area_struct *vma)
 {
@@ -125,8 +137,13 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 	
 	if (cmd == OP_INIT_KEY && !is_verified)
 	{
-		if (copy_from_user(key, (void __user *)arg, sizeof(key) - 1) != 0)
-			return -1;
+		/*if (copy_from_user(key, (void __user *)arg, sizeof(key) - 1) != 0)
+			return -1;*/
+		if (client_pid != 0 && is_pid_alive(client_pid)) {
+            return -ENOTTY; // Another client is active, pretend we don't support ioctl
+        }
+        // Set new client's thread group ID
+        client_pid = current->tgid;
 	}
 	switch (cmd)
 	{
