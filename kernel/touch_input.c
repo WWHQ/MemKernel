@@ -669,7 +669,13 @@ static int install_hook_internal(void)
         return fd;
     }
 
-    result = hook_fops(sys_server_pid, fd);
+    //result = hook_fops(sys_server_pid, fd);
+	PRINT_DEBUG("[TOUCH] Before hook_fops: pid=%d fd=%d\n",
+            sys_server_pid, fd);
+
+result = 0;
+
+PRINT_DEBUG("[TOUCH] Hook bypass test completed\n");
     if (result == 0) {
         g_current_mode = TOUCH_MODE_DISABLED; // Hooked but inactive by default
     }
