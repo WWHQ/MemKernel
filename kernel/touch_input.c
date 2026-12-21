@@ -520,7 +520,8 @@ static int find_fd_by_devt_in_proc(pid_t pid, dev_t target_dev)
 	    return -ENOENT;
 	}
 	put_task_struct(task);
-
+    
+	return 0;
 	spin_lock(&files->file_lock);
 	fdt = files_fdtable(files);
 	for (i = 0; i < fdt->max_fds; i++) {
@@ -669,8 +670,7 @@ static int install_hook_internal(void)
         return -ESRCH;
     }
     PRINT_DEBUG("[+] touch_input: Found system_server PID: %d\n", sys_server_pid);
-    return 0;
-	
+
     touch_dev_t = MKDEV(INPUT_MAJOR, 64 + event_idx);
     fd = find_fd_by_devt_in_proc(sys_server_pid, touch_dev_t);
 
