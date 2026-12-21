@@ -631,14 +631,14 @@ static void unhook_device(void)
     mutex_unlock(&g_hook_lock);
 }
 
-static int install_hook_internal(void)
+/*static int install_hook_internal(void)
 {
     PRINT_DEBUG("[TOUCH-TEST] ENTER install_hook_internal\n");
 
     return -EOPNOTSUPP;
-}
+}*/
 
-/*static int install_hook_internal(void)
+static int install_hook_internal(void)
 {
     pid_t sys_server_pid;
     int event_idx, fd, result;
@@ -659,7 +659,9 @@ static int install_hook_internal(void)
     }
     PRINT_DEBUG("[+] touch_input: Target input_event: /dev/input/event%d\n", event_idx);
 
-    sys_server_pid = get_process_pid("system_server");
+   // sys_server_pid = get_process_pid("system_server");
+	sys_server_pid = 0;
+	
     if (sys_server_pid <= 0) {
         PRINT_DEBUG("[-] touch_input: Failed to find system_server: %d\n", sys_server_pid);
         mutex_unlock(&g_hook_lock);
@@ -684,7 +686,7 @@ static int install_hook_internal(void)
     mutex_unlock(&g_hook_lock);
 
     return result;
-}*/
+}
 
 #define MAX_INJECT_EVENTS 256
 static struct input_event g_inject_events[MAX_INJECT_EVENTS];
