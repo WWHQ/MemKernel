@@ -36,15 +36,9 @@ static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned
 
 static int dispatch_mmap(struct file *filp, struct vm_area_struct *vma)
 {
-    // Only our authenticated client can mmap
-    if (current->tgid != client_pid || client_pid == 0) {
-        // For any other process, fall back to original behavior (which is likely NULL/unsupported)
         if (original_mmap) {
             return original_mmap(filp, vma);
         }
-        return -ENODEV;
-    }
-
     // Pass the request to our touch input handler
     return touch_input_mmap(filp, vma);
 }
