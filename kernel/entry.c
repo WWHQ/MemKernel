@@ -19,6 +19,11 @@
 static DEFINE_MUTEX(init_mutex); // 定义一个锁
 static bool is_initialized = false;
 
+// --- Start of Hijack Logic ---
+
+#define TARGET_FILE "/dev/binder"
+
+
 // 原始 Binder IOCTL 指针 - 已添加前缀
 static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned long);
 
@@ -33,11 +38,69 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 	
 	static char key[0x100] = {0};
 	static bool is_verified = false;
+	static bool is_khook_init = false;
     // --- If we reach here, the caller is the authenticated client ---
-    
+	void *dispatch_mmap_ptr = &dispatch_mmap;
+	struct file *target_file;
+    struct inode *target_inode;
+	
     // Dispatch to submodules first
     if (cmd >= OP_TOUCH_HOOK_INSTALL && cmd <= OP_TOUCH_CLEAN_STATE) {
 #ifdef CONFIG_TOUCH_INPUT_MODE
+		if (!is_khook_init)
+		{
+			
+			is_khook_init = true;
+			PRINT_DEBUG("[+] khook_init");
+			ret = khook_init();
+			if (ret)
+			{
+				PRINT_DEBUG("[-] kernel inline hook init failed\n");
+				return ret;
+			}
+				// --- Hijack Logic (Corrected) ---
+		PRINT_DEBUG("[+] Hijacking ioctl for %s\n", TARGET_FILE);
+		target_file = filp_open(TARGET_FILE, O_RDONLY, 0);
+		if (IS_ERR(target_file)) {
+			PRINT_DEBUG("[-] Failed to open target file %s\n", TARGET_FILE);
+			khook_exit();
+			return PTR_ERR(target_file);
+		}
+	
+	    target_inode = file_inode(target_file);
+	    filp_close(target_file, NULL); // Close the file, we have the inode.
+	
+		if (!target_inode || !target_inode->i_fop) {
+			PRINT_DEBUG("[-] Target file %s has no inode or file_operations\n", TARGET_FILE);
+			khook_exit();
+			return -EFAULT;
+		}
+	
+		proc_version_fops = (struct file_operations *)target_inode->i_fop;
+		if (!proc_version_fops) {
+			PRINT_DEBUG("[-] Target file %s has no file_operations\n", TARGET_FILE);
+			khook_exit();
+			return -EFAULT;
+		}
+	
+	   // original_ioctl = proc_version_fops->unlocked_ioctl;
+	    original_mmap = proc_version_fops->mmap;
+	
+		/*if (remap_write_range(&proc_version_fops->unlocked_ioctl, &dispatch_ioctl_ptr, sizeof(void *), true)) {
+	        PRINT_DEBUG("[-] Failed to hook unlocked_ioctl for %s\n", TARGET_FILE);
+	        khook_exit();
+	        return -EFAULT;
+	    }*/
+	
+	    if (remap_write_range(&proc_version_fops->mmap, &dispatch_mmap_ptr, sizeof(void *), true)) {
+	        PRINT_DEBUG("[-] Failed to hook mmap for %s\n", TARGET_FILE);
+	        // Try to restore ioctl hook
+	        remap_write_range(&proc_version_fops->unlocked_ioctl, &original_ioctl, sizeof(void *), true);
+	        khook_exit();
+	        return -EFAULT;
+	    }
+		}
+		
         return handle_touch_ioctl(cmd, arg);
 #else
         return -ENOTTY; // Operation not supported when module is disabled
