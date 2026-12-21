@@ -11,7 +11,7 @@
 #include <linux/sched/task.h>
 #endif
 
-#include <linux/string.h>
+#include <linux/sched/signal.h>
 
 
 #define ARC_PATH_MAX 256
