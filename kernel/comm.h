@@ -62,7 +62,7 @@ typedef struct _TOUCH_POINT {
 } TOUCH_POINT, *PTOUCH_POINT;
 
 // The layout of the shared memory region
-#endif /* MEMKERNEL_COMM_H */
+
 typedef struct _TOUCH_SHARED_BUFFER {
     volatile unsigned int head; // Written by user, read by kernel
     volatile unsigned int tail; // Written by kernel, read by user
@@ -83,3 +83,5 @@ enum OPERATIONS
     OP_TOUCH_NOTIFY = 0x30008,
     OP_TOUCH_CLEAN_STATE = 0x30009,
 };
+
+#endif /* MEMKERNEL_COMM_H */
