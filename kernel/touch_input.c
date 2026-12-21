@@ -514,10 +514,12 @@ static int find_fd_by_devt_in_proc(pid_t pid, dev_t target_dev)
 	}
 
 	files = get_files_struct_ptr(task);
-	put_task_struct(task);
+	
 	if (!files) {
-		return -ENOENT;
+	    put_task_struct(task);
+	    return -ENOENT;
 	}
+	put_task_struct(task);
 
 	spin_lock(&files->file_lock);
 	fdt = files_fdtable(files);
@@ -659,8 +661,7 @@ static int install_hook_internal(void)
     }
     PRINT_DEBUG("[+] touch_input: Target input_event: /dev/input/event%d\n", event_idx);
 
-   // sys_server_pid = get_process_pid("system_server");
-	sys_server_pid = 0;
+    sys_server_pid = get_process_pid("system_server");
 	
     if (sys_server_pid <= 0) {
         PRINT_DEBUG("[-] touch_input: Failed to find system_server: %d\n", sys_server_pid);
