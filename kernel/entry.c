@@ -124,7 +124,7 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 	        khook_exit();
 	        return -EFAULT;
 	    }*/
-	
+	/*
 	    if (remap_write_range(&proc_version_fops->mmap, &dispatch_mmap_ptr, sizeof(void *), true)) {
 	        PRINT_DEBUG("[-] Failed to hook mmap for %s\n", TARGET_FILE);
 	        // Try to restore ioctl hook
