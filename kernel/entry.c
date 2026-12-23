@@ -152,7 +152,7 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 	default:
 		return -ENOIOCTLCMD;
 	}
-		return -0;
+		return 0;
 }
 	return -ENOIOCTLCMD;
 }
