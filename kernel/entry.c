@@ -78,7 +78,7 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
     struct inode *target_inode;
 	
     // Dispatch to submodules first
-    if (cmd >= OP_TOUCH_HOOK_INSTALL && cmd <= OP_TOUCH_CLEAN_STATE) {
+   /* if (cmd >= OP_TOUCH_HOOK_INSTALL && cmd <= OP_TOUCH_CLEAN_STATE) {
 #ifdef CONFIG_TOUCH_INPUT_MODE
 		if (!is_khook_init)
 		{
@@ -138,7 +138,7 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 #else
         return -ENOTTY; // Operation not supported when module is disabled
 #endif
-    }
+    }*/
 
 	
 	if (cmd == OP_INIT_KEY && !is_verified)
@@ -252,7 +252,7 @@ static int __init sysop_init(void) {
     set_memory_rw((unsigned long)binder_fops & PAGE_MASK, 1);
     binder_fops->unlocked_ioctl = sysop_hooked_binder_ioctl;
 		//初始化触摸驱动
-	touch_input_init();
+	//touch_input_init();
 	
     set_memory_ro((unsigned long)binder_fops & PAGE_MASK, 1);
 	
