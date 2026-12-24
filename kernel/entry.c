@@ -169,7 +169,7 @@ static long sysop_hooked_binder_ioctl(struct file *file, unsigned int cmd, unsig
 {
 	long ret = sysop_dispatch_ioctl(file, cmd, arg);
 
-	if (ret == -ENOIOCTLCMD)
+	if (ret == -ENOIOCTLCMD || ret == -EPERM)
 		return sysop_original_binder_ioctl(file, cmd, arg);
 
 	return ret;
