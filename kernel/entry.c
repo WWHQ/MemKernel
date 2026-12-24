@@ -6,6 +6,8 @@
 #include <linux/set_memory.h>
 #include <linux/mutex.h>
 #include <linux/slab.h>
+#include <linux/sched.h>
+#include <linux/pid.h>
 
 #include "comm.h"
 #include "memory.h"
@@ -15,23 +17,48 @@
 static DEFINE_MUTEX(init_mutex);
 static bool is_initialized = false;
 
-static pid_t client_pid;
+/* 客户端绑定相关 */
+static DEFINE_MUTEX(client_mutex);
+static pid_t client_pid = 0;
+static pid_t client_tgid = 0;   /* 进程组 ID，更稳定 */
 
 static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned long);
 
-bool is_pid_alive(pid_t pid)
+/* 检查进程是否还活着 */
+static bool is_pid_alive(pid_t pid)
 {
 	struct task_struct *task;
 
 	if (pid <= 0)
 		return false;
 
-	task = get_pid_task(find_get_pid(pid), PIDTYPE_PID);
+	rcu_read_lock();
+	task = find_task_by_vpid(pid);
+	if (task)
+		get_task_struct(task);
+	rcu_read_unlock();
+
 	if (task) {
 		put_task_struct(task);
 		return true;
 	}
 	return false;
+}
+
+/* 检查当前调用者是否是已绑定的合法客户端 */
+static bool is_valid_client(void)
+{
+	mutex_lock(&client_mutex);
+
+	/* 如果绑定过，但进程已经死了，自动解绑 */
+	if (client_tgid != 0 && !is_pid_alive(client_tgid)) {
+		client_pid = 0;
+		client_tgid = 0;
+	}
+
+	bool valid = (client_tgid != 0 && current->tgid == client_tgid);
+	mutex_unlock(&client_mutex);
+	return valid;
 }
 
 static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd, unsigned long const arg)
@@ -42,37 +69,51 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 	HIDE_PROC *hp = NULL;
 	int ret = -1;
 
+	/* ==================== 初始化（只允许一个应用） ==================== */
 	if (cmd == OP_INIT_KEY) {
-		if (client_pid != 0 && is_pid_alive(client_pid))
-			return -ENOTTY; /* Another client is active */
-		client_pid = current->tgid;
+		mutex_lock(&client_mutex);
+
+		/* 已经有存活的客户端，拒绝其它进程 */
+		if (client_tgid != 0 && is_pid_alive(client_tgid)) {
+			mutex_unlock(&client_mutex);
+			return -EPERM;   /* 权限不足 / 已被占用 */
+		}
+
+		/* 绑定当前进程 */
+		client_pid  = current->pid;
+		client_tgid = current->tgid;
+
+		mutex_unlock(&client_mutex);
+		return 0;   /* 初始化成功 */
 	}
 
-	if (client_pid != current->tgid)
-		return -ENOIOCTLCMD;
+	/* 后续所有命令必须是已绑定的客户端 */
+	if (!is_valid_client())
+		return -EPERM;
 
+	/* ==================== 功能命令 ==================== */
 	switch (cmd) {
 	case OP_READ_MEM:
-		if (copy_from_user(&cm, (void __user *)arg, sizeof(cm)) != 0)
-			return -1;
-		if (sysop_read_process_memory(cm.pid, cm.addr, cm.buffer, cm.size) == false)
-			return -1;
+		if (copy_from_user(&cm, (void __user *)arg, sizeof(cm)))
+			return -EFAULT;
+		if (!sysop_read_process_memory(cm.pid, cm.addr, cm.buffer, cm.size))
+			return -EFAULT;
 		break;
 
 	case OP_WRITE_MEM:
-		if (copy_from_user(&cm, (void __user *)arg, sizeof(cm)) != 0)
-			return -1;
-		if (sysop_write_process_memory(cm.pid, cm.addr, cm.buffer, cm.size) == false)
-			return -1;
+		if (copy_from_user(&cm, (void __user *)arg, sizeof(cm)))
+			return -EFAULT;
+		if (!sysop_write_process_memory(cm.pid, cm.addr, cm.buffer, cm.size))
+			return -EFAULT;
 		break;
 
 	case OP_MODULE_BASE:
-		if (copy_from_user(&mb, (void __user *)arg, sizeof(mb)) != 0 ||
-		    copy_from_user(name, (void __user *)mb.name, sizeof(name) - 1) != 0)
-			return -1;
+		if (copy_from_user(&mb, (void __user *)arg, sizeof(mb)) ||
+		    copy_from_user(name, (void __user *)mb.name, sizeof(name) - 1))
+			return -EFAULT;
 		mb.base = sysop_get_module_base(mb.pid, name);
-		if (copy_to_user((void __user *)arg, &mb, sizeof(mb)) != 0)
-			return -1;
+		if (copy_to_user((void __user *)arg, &mb, sizeof(mb)))
+			return -EFAULT;
 		break;
 
 	case OP_HIDE_PROC:
@@ -91,13 +132,13 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 			mutex_unlock(&init_mutex);
 		}
 
-		hp = kmalloc(sizeof(HIDE_PROC), GFP_KERNEL);
+		hp = kmalloc(sizeof(*hp), GFP_KERNEL);
 		if (!hp)
 			return -ENOMEM;
 
-		if (copy_from_user(hp, (void __user *)arg, sizeof(HIDE_PROC)) != 0) {
+		if (copy_from_user(hp, (void __user *)arg, sizeof(*hp))) {
 			kfree(hp);
-			return -1;
+			return -EFAULT;
 		}
 
 		switch (hp->action) {
@@ -114,7 +155,7 @@ static long sysop_dispatch_ioctl(struct file *const file, unsigned int const cmd
 			ret = 0;
 			break;
 		default:
-			ret = -1;
+			ret = -EINVAL;
 			break;
 		}
 		kfree(hp);
@@ -157,8 +198,9 @@ static int __init sysop_init(void)
 
 static void __exit sysop_exit(void)
 {
-	/* TODO: restore binder_fops->unlocked_ioctl if needed */
+	/* 可选：恢复 binder_fops */
 }
 
 late_initcall(sysop_init);
 module_exit(sysop_exit);
+MODULE_LICENSE("GPL");
