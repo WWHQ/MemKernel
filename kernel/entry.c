@@ -200,4 +200,3 @@ static void __exit sysop_exit(void)
 
 late_initcall(sysop_init);
 module_exit(sysop_exit);
-MODULE_LICENSE("GPL");
