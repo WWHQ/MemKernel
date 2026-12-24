@@ -28,22 +28,18 @@ static long (*sysop_original_binder_ioctl)(struct file *, unsigned int, unsigned
 /* 检查进程是否还活着 */
 static bool is_pid_alive(pid_t pid)
 {
-	struct task_struct *task;
+	struct pid *p;
+	bool alive = false;
 
 	if (pid <= 0)
 		return false;
 
-	rcu_read_lock();
-	task = find_task_by_vpid(pid);
-	if (task)
-		get_task_struct(task);
-	rcu_read_unlock();
-
-	if (task) {
-		put_task_struct(task);
-		return true;
+	p = find_get_pid(pid);
+	if (p) {
+		alive = true;
+		put_pid(p);
 	}
-	return false;
+	return alive;
 }
 
 /* 检查当前调用者是否是已绑定的合法客户端 */
